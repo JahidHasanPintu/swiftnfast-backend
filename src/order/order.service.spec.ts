@@ -12,6 +12,17 @@ describe('OrderService', () => {
   let paymentModel: any;
   let connection: any;
 
+  // A mongoose query: chainable, resolved by exec().
+  const query = (value: any, reject = false) => {
+    const q: any = {};
+    q.sort = jest.fn(() => q);
+    q.session = jest.fn(() => q);
+    q.exec = reject
+      ? jest.fn().mockRejectedValue(value)
+      : jest.fn().mockResolvedValue(value);
+    return q;
+  };
+
   const session = {
     startTransaction: jest.fn(),
     commitTransaction: jest.fn(),
@@ -33,6 +44,7 @@ describe('OrderService', () => {
         { provide: getModelToken('Customer'), useValue: customerModel },
         { provide: getModelToken('Orders'), useValue: orderModel },
         { provide: getModelToken('Payments'), useValue: paymentModel },
+        { provide: getModelToken('Purchases'), useValue: {} },
         { provide: getConnectionToken(), useValue: connection },
         {
           provide: NotificationService,
@@ -89,10 +101,7 @@ describe('OrderService', () => {
         districtName: undefined,
         save: jest.fn(),
       };
-      const findOneChain = {
-        session: jest.fn().mockResolvedValue(existing),
-      };
-      customerModel.findOne = jest.fn().mockReturnValue(findOneChain);
+      customerModel.findOne = jest.fn().mockReturnValue(query(existing));
 
       const savedOrders = orders.map((o, i) => ({
         ...o,
@@ -109,8 +118,11 @@ describe('OrderService', () => {
 
       const result = await service.createOrder(customerInfo, orders, payments);
 
+      // Looked up by canonical phone key among live (unmerged) customers.
       expect(customerModel.findOne).toHaveBeenCalledWith({
-        contactNumber: '01811483622',
+        mergedInto: null,
+        isDeleted: { $ne: true },
+        phoneKey: '01811483622',
       });
       // find-or-reuse: the existing customer is NOT saved as a new doc.
       expect(existing.save).not.toHaveBeenCalled();
@@ -126,8 +138,7 @@ describe('OrderService', () => {
     });
 
     it('creates a new customer when none exists for the phone', async () => {
-      const findOneChain = { session: jest.fn().mockResolvedValue(null) };
-      customerModel.findOne = jest.fn().mockReturnValue(findOneChain);
+      customerModel.findOne = jest.fn().mockReturnValue(query(null));
 
       const newCustomer = {
         _id: new Types.ObjectId(),
@@ -149,7 +160,7 @@ describe('OrderService', () => {
     it('aborts the transaction and rethrows on error', async () => {
       customerModel.db.startSession.mockResolvedValue(session);
       customerModel.findOne = jest.fn().mockReturnValue({
-        session: jest.fn().mockRejectedValue(new Error('boom')),
+        ...query(new Error('boom'), true),
       });
 
       await expect(

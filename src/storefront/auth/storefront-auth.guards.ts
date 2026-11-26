@@ -22,13 +22,13 @@ function extractToken(req: any): string | undefined {
 export class StorefrontOptionalAuthGuard implements CanActivate {
   constructor(protected readonly jwtService: StorefrontJwtService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req: StorefrontRequest = context.switchToHttp().getRequest();
     const token = extractToken(req);
     const payload = this.jwtService.tryVerify(token);
     if (payload) {
       req.user = {
-        userId: payload.userId,
+        userId: await this.jwtService.canonicalUserId(payload.userId),
         email: payload.email,
         role: payload.role,
       };
@@ -43,7 +43,7 @@ export class StorefrontOptionalAuthGuard implements CanActivate {
  */
 @Injectable()
 export class StorefrontAuthGuard extends StorefrontOptionalAuthGuard {
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req: StorefrontRequest = context.switchToHttp().getRequest();
     const token = extractToken(req);
     const payload = this.jwtService.tryVerify(token);
@@ -51,7 +51,7 @@ export class StorefrontAuthGuard extends StorefrontOptionalAuthGuard {
       throw new UnauthorizedException('You are not authorized!');
     }
     req.user = {
-      userId: payload.userId,
+      userId: await this.jwtService.canonicalUserId(payload.userId),
       email: payload.email,
       role: payload.role,
     };

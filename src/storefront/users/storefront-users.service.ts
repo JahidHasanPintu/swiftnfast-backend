@@ -7,7 +7,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import { CustomerDocument } from '../../order/interfaces/customer.interface';
-import { normalizePhone } from 'src/utils/phone.util';
+import {
+  emailKeyOf,
+  findLiveCustomerByEmail,
+  findLiveCustomerByPhone,
+} from '../../order/customer/customer-identity';
 
 function sanitizeUser(user: any) {
   const doc = user.toObject ? user.toObject() : user;
@@ -47,30 +51,11 @@ export class StorefrontUsersService {
    * fields the form needs (never credentials).
    */
   async lookupByEmailAndPhone(email?: string, phone?: string) {
-    const normalizedEmail = (email || '').trim().toLowerCase();
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedEmail || !normalizedPhone) return null;
-
-    // Email is unique, so narrow by it and compare the phone canonically. This
-    // matches numbers stored with spaces or +88/880 prefixes.
-    const candidates = await this.customerModel
-      .find({
-        isDeleted: { $ne: true },
-        $expr: { $eq: [{ $toLower: '$emailAddress' }, normalizedEmail] },
-      })
-      .limit(5)
-      .exec();
-
-    const matches = candidates.filter(
-      (c) =>
-        normalizePhone(c.contactNumber) === normalizedPhone ||
-        normalizePhone(c.phone) === normalizedPhone,
-    );
-    // Prefer a real login account when duplicate customer rows exist.
-    const user =
-      matches.find((c) => !!c.password || c.isVerified === true) ||
-      matches[0];
-    if (!user) return null;
+    const normalizedEmail = emailKeyOf(email);
+    if (!normalizedEmail) return null;
+    // One live customer per phone; answer only when the email is theirs too.
+    const user = await findLiveCustomerByPhone(this.customerModel, phone);
+    if (!user || emailKeyOf(user.emailAddress) !== normalizedEmail) return null;
 
     return {
       name: user.customerName || '',
@@ -82,6 +67,15 @@ export class StorefrontUsersService {
   }
 
   async updateProfile(userId: string, body: any) {
+    const newPhone = body.contactNumber || body.phone;
+    if (newPhone) {
+      const owner = await findLiveCustomerByPhone(this.customerModel, newPhone);
+      if (owner && String(owner._id) !== String(userId)) {
+        throw new BadRequestException(
+          'This phone number already belongs to another customer',
+        );
+      }
+    }
     const update = await this.buildUpdate(body);
     const user = await this.customerModel
       .findByIdAndUpdate(userId, update, { new: true })
@@ -136,15 +130,22 @@ export class StorefrontUsersService {
     if (!body.emailAddress && !body.email)
       throw new BadRequestException('Email is required');
     const email = (body.email || body.emailAddress || '').toLowerCase();
-    const existing = await this.customerModel
-      .findOne({ emailAddress: email })
-      .exec();
-    if (existing) {
-      throw new BadRequestException('User already exists');
+    const phone = body.contactNumber || body.phone || '';
+    // Same person, same row: refuse when the phone or the email already
+    // belongs to a live customer (including ones the admin panel created).
+    const [byPhone, byEmail] = await Promise.all([
+      findLiveCustomerByPhone(this.customerModel, phone),
+      findLiveCustomerByEmail(this.customerModel, email),
+    ]);
+    if (byPhone || byEmail) {
+      throw new BadRequestException(
+        'A customer with this phone number or email already exists',
+      );
     }
     const customerData: any = {
       customerName: body.customerName || body.name || '',
       emailAddress: email,
+      ...(body.password && emailKeyOf(email) ? { emailKey: emailKeyOf(email) } : {}),
       contactNumber: body.contactNumber || body.phone || '',
       phone: body.phone || '',
       role: body.role || 'user',

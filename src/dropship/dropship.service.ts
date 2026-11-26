@@ -14,6 +14,7 @@ import { UpdateDropShipDto } from './dtos/update-dropship.dto';
 import { CommonPaginationResponse } from 'src/common/interfaces/CommonPaginationResponse';
 import { ShipmentService } from 'src/shipment/shipment.service';
 import * as mongoose from 'mongoose';
+import { findLiveCustomerByPhone } from 'src/order/customer/customer-identity';
 
 @Injectable()
 export class DropShipService {
@@ -48,22 +49,41 @@ export class DropShipService {
       );
       const remainingDue = dto.remainingDue ?? productWeightCharge;
 
-      const newCustomer = new this.customerModel({
-        customerId: dto.customerId,
-        customerName: dto.customerName,
-        contactNumber: dto.contactNo,
-        emailAddress: dto.emailAddress || '',
-        shippingAddress: dto.shippingAddress || '',
-        districtName: dto.districtName || '',
-        totalAdvance: 0,
-        grandTotal: productWeightCharge,
-        sourceOfOrder: dto.sourceOfOrder || 'Drop Ship',
-        customerDateOfBirth: dto.customerDateOfBirth || undefined,
-        customerJoiningDate: dto.customerJoiningDate || undefined,
-        orderDate: dto.orderDate,
-        createdBy: dto.createdBy || '',
-      });
-      await newCustomer.save({ session });
+      // Reuse the customer who owns this phone number instead of adding yet
+      // another copy of them; only blanks are filled in from this dropship.
+      let newCustomer = await findLiveCustomerByPhone(
+        this.customerModel,
+        dto.contactNo,
+        session,
+      );
+      if (newCustomer) {
+        const fill = (field: string, value?: string) => {
+          if (value && !String((newCustomer as any)[field] || '').trim()) {
+            (newCustomer as any)[field] = value;
+          }
+        };
+        fill('emailAddress', dto.emailAddress);
+        fill('shippingAddress', dto.shippingAddress);
+        fill('districtName', dto.districtName);
+        await newCustomer.save({ session });
+      } else {
+        newCustomer = new this.customerModel({
+          customerId: dto.customerId,
+          customerName: dto.customerName,
+          contactNumber: dto.contactNo,
+          emailAddress: dto.emailAddress || '',
+          shippingAddress: dto.shippingAddress || '',
+          districtName: dto.districtName || '',
+          totalAdvance: 0,
+          grandTotal: productWeightCharge,
+          sourceOfOrder: dto.sourceOfOrder || 'Drop Ship',
+          customerDateOfBirth: dto.customerDateOfBirth || undefined,
+          customerJoiningDate: dto.customerJoiningDate || undefined,
+          orderDate: dto.orderDate,
+          createdBy: dto.createdBy || '',
+        });
+        await newCustomer.save({ session });
+      }
 
       const dropshipDoc = new this.dropshipModel({
         dropshipId,

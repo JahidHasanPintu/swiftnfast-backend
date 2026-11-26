@@ -36,6 +36,12 @@ export interface CustomerDocument extends Document {
   resetTokenExpiry?: Date;
   status?: 'active' | 'inactive' | 'blocked';
 
+  // Identity
+  phoneKey?: string;
+  emailKey?: string;
+  mergedInto?: any;
+  mergedAt?: Date;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

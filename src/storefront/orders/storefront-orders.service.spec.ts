@@ -9,6 +9,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { PreStockOrdersService } from '../pre-stock-orders/pre-stock-orders.service';
 import { SettingsService } from '../settings/settings.service';
 import { CouponsService } from '../coupons/coupons.service';
+import { AdminNotificationsService } from '../notifications/admin-notifications.service';
+import { Types } from 'mongoose';
 
 describe('StorefrontOrdersService', () => {
   let service: StorefrontOrdersService;
@@ -80,7 +82,7 @@ describe('StorefrontOrdersService', () => {
       providers: [
         StorefrontOrdersService,
         { provide: getModelToken('Orders'), useValue: mockOrderModel },
-        { provide: getModelToken('Login'), useValue: mockUserModel },
+        { provide: getModelToken('Customer'), useValue: mockUserModel },
         { provide: getModelToken('Product'), useValue: mockProductModel },
         { provide: getModelToken('Payments'), useValue: mockPaymentModel },
         { provide: getModelToken('PreStockOrder'), useValue: mockOrderModel },
@@ -92,6 +94,7 @@ describe('StorefrontOrdersService', () => {
         { provide: PreStockOrdersService, useValue: {} },
         { provide: SettingsService, useValue: { getByKey: jest.fn().mockResolvedValue(null) } },
         { provide: CouponsService, useValue: {} },
+        { provide: AdminNotificationsService, useValue: { create: jest.fn() } },
       ],
     }).compile();
 
@@ -117,6 +120,26 @@ describe('StorefrontOrdersService', () => {
       expect(result).toHaveProperty('total');
       expect(result).toHaveProperty('page');
       expect(result).toHaveProperty('limit');
+    });
+
+    it('includes orders recorded against the customer in the admin panel', async () => {
+      const userId = new Types.ObjectId().toHexString();
+      await service.getMyOrders(userId, { page: 1, limit: 10 });
+
+      const [pipeline] = mockAggregate.mock.calls[0];
+      const owner = pipeline[0].$match.$or;
+      // userId = placed while signed in; customerId/customer = admin orders.
+      expect(owner.map((c: any) => Object.keys(c)[0])).toEqual([
+        'userId',
+        'customerId',
+        'customer',
+      ]);
+      expect(owner[1].customerId).toBeInstanceOf(Types.ObjectId);
+      expect(String(owner[1].customerId)).toBe(userId);
+      // Admin orders have no orderNumber - grouped by orderId instead.
+      expect(pipeline[1].$group._id).toEqual({
+        $ifNull: ['$orderNumber', '$orderId'],
+      });
     });
   });
 });

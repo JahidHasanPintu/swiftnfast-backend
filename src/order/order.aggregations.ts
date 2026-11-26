@@ -70,11 +70,27 @@ export function buildOrderGroupingStages(): PipelineStage.FacetPipelineStage[] {
               $expr: {
                 $or: [
                   { $eq: ['$_id', '$$customerId'] },
-                  { $eq: ['$orderId', '$$orderId'] },
+                  // Legacy per-order customer rows - but never one that was
+                  // merged into another customer, which would duplicate the
+                  // order in the list alongside the surviving customer.
+                  {
+                    $and: [
+                      { $eq: ['$orderId', '$$orderId'] },
+                      { $eq: [{ $ifNull: ['$mergedInto', null] }, null] },
+                    ],
+                  },
                 ],
               },
             },
           },
+          // Prefer the order's own customer over a legacy orderId match.
+          {
+            $addFields: {
+              _rank: { $cond: [{ $eq: ['$_id', '$$customerId'] }, 0, 1] },
+            },
+          },
+          { $sort: { _rank: 1 } },
+          { $limit: 1 },
           {
             $project: {
               customerId: 1,

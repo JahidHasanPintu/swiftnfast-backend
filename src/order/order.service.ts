@@ -13,7 +13,12 @@ import { OrderDocument } from './interfaces/order.interface';
 import { PaymentDocument } from './interfaces/payment.interface';
 import { CommonPaginationResponse } from 'src/common/interfaces/CommonPaginationResponse';
 import * as mongoose from 'mongoose';
-import { normalizePhone } from 'src/utils/phone.util';
+import {
+  emailKeyOf,
+  findLiveCustomerByPhone,
+  LIVE_CUSTOMER,
+  phoneKeyOf,
+} from './customer/customer-identity';
 import {
   buildCustomerDedupPipeline,
   extractDedupResult,
@@ -128,36 +133,34 @@ export class OrderService {
     customerInfo: CreateCustomerDto,
     session?: mongoose.ClientSession,
   ): Promise<CustomerDocument> {
-    const rawPhone = customerInfo.contactNumber;
-    const normalizedPhone = normalizePhone(rawPhone);
-
-    let existing: CustomerDocument | null = null;
-
-    if (rawPhone) {
-      existing = await this.customerModel
-        .findOne({ contactNumber: rawPhone })
-        .session(session);
-    }
-
-    // Fallback for the same number written in a different format
-    // (e.g. '8801...' instead of '01...').
-    if (!existing && normalizedPhone && normalizedPhone !== rawPhone) {
-      existing = await this.customerModel
-        .findOne({ contactNumber: normalizedPhone })
-        .session(session);
-    }
+    // phoneKey is the identity: the same number written as 8801..., +88...
+    // or with spaces is the same person, whichever of contactNumber / phone it
+    // was stored in, and merged duplicates are never matched.
+    const existing = await findLiveCustomerByPhone(
+      this.customerModel,
+      customerInfo.contactNumber,
+      session,
+    );
 
     if (existing) {
       const changed: Partial<CustomerDocument> = {};
+      // A customer who can sign in owns their own name and email; a checkout
+      // or an admin order only fills them in when they are blank. Anyone who
+      // knows the phone number must not be able to rewrite the account.
+      const ownsProfile = !!existing.password;
+      const canSet = (current?: string) =>
+        !ownsProfile || !current || !String(current).trim();
       if (
         customerInfo.customerName &&
-        customerInfo.customerName !== existing.customerName
+        customerInfo.customerName !== existing.customerName &&
+        canSet(existing.customerName)
       ) {
         changed.customerName = customerInfo.customerName;
       }
       if (
         customerInfo.emailAddress &&
-        customerInfo.emailAddress !== existing.emailAddress
+        customerInfo.emailAddress !== existing.emailAddress &&
+        canSet(existing.emailAddress)
       ) {
         changed.emailAddress = customerInfo.emailAddress;
       }
@@ -239,35 +242,18 @@ export class OrderService {
     email?: string,
     phone?: string,
   ): Promise<CustomerDocument | null> {
-    const normalizedEmail = (email || '').trim().toLowerCase();
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedEmail || !normalizedPhone) return null;
+    const normalizedEmail = emailKeyOf(email);
+    if (!normalizedEmail || !phoneKeyOf(phone)) return null;
 
-    // Email is unique on the customer collection, so narrow by it first and
-    // then compare the phone in canonical form. This tolerates stored numbers
-    // written with spaces, +88, or 880 prefixes.
-    const candidates = await this.customerModel
-      .find({
-        isDeleted: { $ne: true },
-        $expr: { $eq: [{ $toLower: '$emailAddress' }, normalizedEmail] },
-      })
-      .limit(5)
-      .exec();
-
-    const matches = candidates.filter(
-      (c) =>
-        normalizePhone(c.contactNumber) === normalizedPhone ||
-        normalizePhone(c.phone) === normalizedPhone,
-    );
-
-    // Older data can contain duplicate customer rows for the same email.
-    // Prefer the one that is actually a login account (has a password or is
-    // verified) so the order lands in the account the shopper can sign in to.
-    return (
-      matches.find((c) => !!c.password || c.isVerified === true) ||
-      matches[0] ||
-      null
-    );
+    // There is exactly one live customer per phone. Link to it only when the
+    // email typed at checkout is also theirs, so a stranger who merely knows
+    // the number is not signed in to that account's history.
+    const customer = await findLiveCustomerByPhone(this.customerModel, phone);
+    if (!customer) return null;
+    return emailKeyOf(customer.emailAddress) === normalizedEmail ||
+      (customer as any).emailKey === normalizedEmail
+      ? customer
+      : null;
   }
 
   generateStorefrontOrderNumber(): string {
@@ -555,7 +541,12 @@ export class OrderService {
   async getCustomerByContactNumber(
     contactNumber: string,
   ): Promise<CustomerDocument> {
-    return await this.customerModel.findOne({ contactNumber }).exec();
+    return (
+      (await findLiveCustomerByPhone(this.customerModel, contactNumber)) ||
+      (await this.customerModel
+        .findOne({ ...LIVE_CUSTOMER, contactNumber })
+        .exec())
+    );
   }
 
   async deleteOrderItem(
@@ -614,6 +605,7 @@ export class OrderService {
 
   async getUniqueCustomers(): Promise<CustomerDocument[]> {
     const uniqueCustomers = await this.customerModel.aggregate([
+      { $match: { mergedInto: null } },
       {
         $group: {
           _id: {

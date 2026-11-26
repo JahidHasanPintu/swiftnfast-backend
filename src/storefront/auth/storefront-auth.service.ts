@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +13,14 @@ import { CustomerDocument } from '../../order/interfaces/customer.interface';
 import { Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { SmsService } from '../sms/sms.service';
+import {
+  claimEmailKey,
+  emailKeyOf,
+  findLiveCustomerByEmail,
+  findLiveCustomerByPhone,
+  LIVE_CUSTOMER,
+  phoneKeyOf,
+} from '../../order/customer/customer-identity';
 
 const OTP_LIFETIME_MS = 5 * 60 * 1000;
 const RESET_TOKEN_LIFETIME_MS = 15 * 60 * 1000;
@@ -52,33 +61,70 @@ export class StorefrontAuthService {
   ) {}
 
   private async findVerifiedByEmail(email: string) {
-    return this.customerModel
-      .findOne({
-        emailAddress: (email || '').toLowerCase(),
-        isDeleted: { $ne: true },
-      })
-      .exec();
+    return findLiveCustomerByEmail(this.customerModel, email);
   }
 
+  /**
+   * Sign up - but never as a second copy of somebody we already know.
+   *
+   * Most customers were created by the admin panel long before the storefront
+   * existed. When the phone or email belongs to one of them, that record IS
+   * this person: no new row is created. Because anyone can type a phone
+   * number, the existing record is not handed over on a password alone - the
+   * shopper is sent to OTP sign-in, which proves they own the number, and
+   * lands in their existing account with all of their orders.
+   */
   async register(body: {
     name: string;
     email: string;
     password: string;
     phone?: string;
   }) {
-    const email = (body.email || '').toLowerCase();
-    const existing = await this.customerModel
-      .findOne({ emailAddress: email })
-      .exec();
-    if (existing) {
-      throw new BadRequestException('User already exists');
+    const email = emailKeyOf(body.email);
+    if (!email) throw new BadRequestException('A valid email is required');
+    const phoneKey = phoneKeyOf(body.phone);
+    if (body.phone && !phoneKey) {
+      throw new BadRequestException('Please enter a valid mobile number');
     }
+
+    const [byPhone, byEmail] = await Promise.all([
+      phoneKey ? findLiveCustomerByPhone(this.customerModel, phoneKey) : null,
+      findLiveCustomerByEmail(this.customerModel, email),
+    ]);
+
+    if (byPhone && byEmail && String(byPhone._id) !== String(byEmail._id)) {
+      throw new ConflictException({
+        code: 'ACCOUNT_CONFLICT',
+        message:
+          'This email and phone number belong to two different customer profiles. Please contact support so we can link them.',
+      });
+    }
+
+    const existing = byPhone || byEmail;
+    if (existing) {
+      if (existing.password) {
+        throw new ConflictException({
+          code: 'ACCOUNT_EXISTS',
+          message:
+            'An account already exists for this phone number or email. Please sign in, or reset your password.',
+        });
+      }
+      throw new ConflictException({
+        code: 'ACCOUNT_CLAIM_REQUIRED',
+        message:
+          'We found your existing customer profile from earlier orders. Sign in with the OTP we send you to access it.',
+        identifier: byPhone ? phoneKey : email,
+        via: byPhone ? 'phone' : 'email',
+      });
+    }
+
     const password = await bcrypt.hash(body.password, 10);
     const customer = new this.customerModel({
       customerName: body.name,
       emailAddress: email,
-      contactNumber: body.phone || '',
-      phone: body.phone || '',
+      emailKey: email,
+      contactNumber: phoneKey || body.phone || '',
+      phone: phoneKey || body.phone || '',
       password,
       role: 'user',
       isVerified: true,
@@ -111,6 +157,7 @@ export class StorefrontAuthService {
     if (!ok) {
       throw new BadRequestException('Password does not match');
     }
+    await claimEmailKey(this.customerModel, user);
     const accessToken = this.jwtService.sign({
       email: user.emailAddress,
       userId: String(user._id),
@@ -120,21 +167,7 @@ export class StorefrontAuthService {
   }
 
   private async findByPhone(phone: string) {
-    const digits = phone.replace(/\D/g, '');
-    const variants = [
-      digits,
-      digits.startsWith('0') ? digits : `0${digits}`,
-      digits.startsWith('0') ? `88${digits.slice(1)}` : `880${digits}`,
-    ];
-    return this.customerModel
-      .findOne({
-        $or: [
-          { contactNumber: { $in: variants } },
-          { phone: { $in: variants } },
-        ],
-        isDeleted: { $ne: true },
-      })
-      .exec();
+    return findLiveCustomerByPhone(this.customerModel, phone);
   }
 
   async requestOtp(body: { identifier: string }) {
@@ -149,10 +182,7 @@ export class StorefrontAuthService {
         throw new NotFoundException('User not found with this phone number');
       }
     } else {
-      const email = identifier.toLowerCase();
-      user = await this.customerModel
-        .findOne({ emailAddress: email, isDeleted: { $ne: true } })
-        .exec();
+      user = await findLiveCustomerByEmail(this.customerModel, identifier);
       if (!user) {
         throw new NotFoundException('User not found with this email');
       }
@@ -190,12 +220,7 @@ export class StorefrontAuthService {
     if (isPhoneId) {
       user = await this.findByPhone(identifier);
     } else {
-      user = await this.customerModel
-        .findOne({
-          emailAddress: identifier.toLowerCase(),
-          isDeleted: { $ne: true },
-        })
-        .exec();
+      user = await findLiveCustomerByEmail(this.customerModel, identifier);
     }
 
     if (!user) {
@@ -226,10 +251,8 @@ export class StorefrontAuthService {
   }
 
   async forgotPassword(body: { email: string }) {
-    const email = (body.email || '').toLowerCase();
-    const user = await this.customerModel
-      .findOne({ emailAddress: email })
-      .exec();
+    const email = (body.email || '').trim().toLowerCase();
+    const user = await findLiveCustomerByEmail(this.customerModel, email);
     if (!user) {
       return {
         success: true,
@@ -252,6 +275,7 @@ export class StorefrontAuthService {
   async resetPassword(body: { token: string; newPassword: string }) {
     const user = await this.customerModel
       .findOne({
+        ...LIVE_CUSTOMER,
         resetToken: body.token,
         resetTokenExpiry: { $gt: new Date() },
       })
@@ -262,7 +286,12 @@ export class StorefrontAuthService {
     user.password = await bcrypt.hash(body.newPassword, 10);
     user.resetToken = undefined;
     user.resetTokenExpiry = undefined;
+    // Following the emailed link proves the address, so the account becomes
+    // a verified sign-in account (admin-created customers claim theirs here).
+    user.isVerified = true;
+    user.needsPasswordChange = false;
     await user.save();
+    await claimEmailKey(this.customerModel, user);
     return { success: true, message: 'Password reset successful' };
   }
 }

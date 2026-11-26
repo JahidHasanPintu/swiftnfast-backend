@@ -17,7 +17,11 @@ export function buildCustomerDedupPipeline(
 ): PipelineStage[] {
   const skip = Math.max(0, (page - 1) * pageSize);
 
-  const pipeline: PipelineStage[] = [];
+  // Customers folded into another record by the merge migration are history,
+  // not customers - they never appear in the list, search or export.
+  const pipeline: PipelineStage[] = [
+    { $match: { mergedInto: null } } as PipelineStage,
+  ];
 
   if (match && Object.keys(match).length > 0) {
     pipeline.push({ $match: match } as PipelineStage);
@@ -27,13 +31,21 @@ export function buildCustomerDedupPipeline(
     $facet: {
       grouped: [
         { $sort: { createdAt: -1 } },
-        { $group: { _id: '$contactNumber', doc: { $first: '$$ROOT' } } },
+        {
+          $group: {
+            _id: { $ifNull: ['$phoneKey', '$contactNumber'] },
+            doc: { $first: '$$ROOT' },
+          },
+        },
         { $replaceRoot: { newRoot: '$doc' } },
         { $sort: { createdAt: -1 } },
         { $skip: skip },
         { $limit: pageSize },
       ],
-      total: [{ $group: { _id: '$contactNumber' } }, { $count: 'n' }],
+      total: [
+        { $group: { _id: { $ifNull: ['$phoneKey', '$contactNumber'] } } },
+        { $count: 'n' },
+      ],
     },
   });
 

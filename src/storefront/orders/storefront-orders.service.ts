@@ -51,7 +51,8 @@ export class StorefrontOrdersService {
 
   constructor(
     @InjectModel('Orders') private readonly orderModel: Model<any>,
-    @InjectModel('Login') private readonly usersModel: Model<any>,
+    // Storefront users ARE customers ('Login' is the admin staff collection).
+    @InjectModel('Customer') private readonly customerModel: Model<any>,
     @InjectModel('Product') private readonly productModel: Model<any>,
     @InjectModel('Payments') private readonly paymentModel: Model<any>,
     @InjectModel('PreStockOrder')
@@ -497,20 +498,9 @@ export class StorefrontOrdersService {
       body.userId && mongoose.Types.ObjectId.isValid(String(body.userId));
     if (isValidObjectId) {
       userId = new mongoose.Types.ObjectId(body.userId);
-      const user: any = await this.usersModel
-        .findById(body.userId)
-        .lean()
-        .exec();
-      if (user) {
-        customer = await this.ordersService.findOrCreateCustomerByContact(
-          user.phone || syntheticContact,
-          {
-            name: user.name,
-            email: user.email,
-            sourceOfOrder: 'import-storefront',
-          },
-        );
-      }
+      // The signed-in shopper is the customer row itself - order against it
+      // directly rather than finding or creating another one by phone.
+      customer = await this.customerModel.findById(body.userId).exec();
     }
     if (!customer) {
       customer = await this.ordersService.findOrCreateCustomerByContact(
@@ -752,11 +742,30 @@ export class StorefrontOrdersService {
       const couponCode =
         lines.find((l) => l.couponCode)?.couponCode || undefined;
       const payment = paymentByNumber.get(key);
+      // Orders keyed in by the team in the admin panel (phone/Facebook/
+      // WhatsApp orders) rather than checked out on the website.
+      const createdByAdmin =
+        first.orderSource !== 'website' &&
+        first.createdBy !== 'pfu2-storefront';
+      // Admin payment records predate paymentStatus; derive it from the
+      // amounts so those orders do not all read as "payment pending".
+      const owed = grandTotal - discount;
+      const paymentStatus =
+        payment?.paymentStatus ||
+        (createdByAdmin
+          ? advancePayment >= owed && owed > 0
+            ? 'paid'
+            : advancePayment > 0
+              ? 'partial'
+              : 'pending'
+          : 'pending');
       orders.push({
         _id: first._id,
         id: key,
         orderNumber: key,
-        paymentStatus: payment?.paymentStatus || 'pending',
+        createdByAdmin,
+        orderSource: first.orderSource || (createdByAdmin ? 'admin' : 'website'),
+        paymentStatus,
         paymentAmount: payment?.amount,
         orderType: first.orderType,
         status: first.status,
@@ -792,6 +801,27 @@ export class StorefrontOrdersService {
   }
 
   /**
+   * Every order line that belongs to a customer.
+   *
+   * There is one customer record per person (see customer-identity.ts), and an
+   * order is theirs when it was placed while signed in (`userId`) OR it was
+   * recorded against their customer record (`customerId` / legacy `customer`)
+   * - which is how every order created in the admin panel is stored. So orders
+   * taken by the team before the storefront existed show up in the account
+   * too.
+   *
+   * Mongoose does NOT cast aggregate() stages, so the id is cast here.
+   */
+  private ownedByCustomer(userId: string) {
+    const id = Types.ObjectId.isValid(String(userId))
+      ? new Types.ObjectId(String(userId))
+      : userId;
+    return {
+      $or: [{ userId: id }, { customerId: id }, { customer: id }],
+    };
+  }
+
+  /**
    * Paginate over ORDERS, not over the line-item documents.
    *
    * One customer order is stored as one document per product line, so counting
@@ -812,20 +842,22 @@ export class StorefrontOrdersService {
     // ObjectId and returned nothing - the account page then listed only the
     // pre-stock orders (whose query goes through find() and does get cast).
     // Cast it here, exactly as getMyAccountOrderByNumber() already does.
-    const filter: any = {
-      userId: Types.ObjectId.isValid(String(userId))
-        ? new Types.ObjectId(String(userId))
-        : userId,
-    };
-    if (query.status) filter.status = query.status;
+    const ownerFilter = this.ownedByCustomer(userId);
+    const filter: any = query.status
+      ? { $and: [ownerFilter, { status: query.status }] }
+      : ownerFilter;
+
+    // Admin-panel orders carry only `orderId`; storefront orders carry both
+    // (orderNumber === orderId). Group on whichever exists so an admin order
+    // is one order, not lumped together under a null orderNumber.
+    const orderKey = { $ifNull: ['$orderNumber', '$orderId'] };
 
     const [groups, counted] = await Promise.all([
       this.orderModel
         .aggregate([
           { $match: filter },
-          {
-            $group: { _id: '$orderNumber', createdAt: { $max: '$createdAt' } },
-          },
+          { $group: { _id: orderKey, createdAt: { $max: '$createdAt' } } },
+          { $match: { _id: { $ne: null } } },
           { $sort: { createdAt: -1 } },
           { $skip: skip },
           { $limit: limit },
@@ -834,7 +866,8 @@ export class StorefrontOrdersService {
       this.orderModel
         .aggregate([
           { $match: filter },
-          { $group: { _id: '$orderNumber' } },
+          { $group: { _id: orderKey } },
+          { $match: { _id: { $ne: null } } },
           { $count: 'total' },
         ])
         .exec(),
@@ -847,8 +880,19 @@ export class StorefrontOrdersService {
       return { orders: [], total, page, limit };
     }
 
+    // Load the lines of those orders that belong to this customer only.
     const docs = await this.orderModel
-      .find({ orderNumber: { $in: numbers } })
+      .find({
+        $and: [
+          ownerFilter,
+          {
+            $or: [
+              { orderNumber: { $in: numbers } },
+              { orderId: { $in: numbers } },
+            ],
+          },
+        ],
+      })
       .exec();
     const grouped = await this.groupDocs(docs);
 
@@ -1158,6 +1202,8 @@ export class StorefrontOrdersService {
     // optional at the route level so guests can still track by number, so the
     // ownership check has to happen here.
     const ownedBy = userId ? { userId: new Types.ObjectId(userId) } : null;
+    // Admin-panel orders are keyed by orderId only.
+    const byNumber = { $or: [{ orderNumber }, { orderId: orderNumber }] };
 
     if (ownedBy) {
       const preStock = await this.preStockOrderModel
@@ -1167,7 +1213,7 @@ export class StorefrontOrdersService {
       if (preStock) return this.normalisePreStockOrder(preStock);
 
       const docs = await this.orderModel
-        .find({ orderNumber, ...ownedBy })
+        .find({ $and: [byNumber, this.ownedByCustomer(userId)] })
         .exec();
       if (docs.length) {
         const grouped = await this.groupDocs(docs);
@@ -1184,7 +1230,7 @@ export class StorefrontOrdersService {
       .exec();
     if (preStock) return this.normalisePreStockOrder(preStock);
 
-    const docs = await this.orderModel.find({ orderNumber }).exec();
+    const docs = await this.orderModel.find(byNumber).exec();
     if (!docs.length) {
       throw new NotFoundException(`Order with number ${orderNumber} not found`);
     }

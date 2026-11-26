@@ -4,8 +4,11 @@ import {
 } from './customer.aggregation';
 
 describe('buildCustomerDedupPipeline', () => {
-  it('groups by contactNumber keeping the newest doc (one per phone)', () => {
+  it('groups by phone keeping the newest live doc (one per phone)', () => {
     const pipeline: any[] = buildCustomerDedupPipeline({}, 1, 10);
+
+    // Merged duplicates are filtered out before anything else.
+    expect(pipeline[0].$match).toEqual({ mergedInto: null });
 
     const facet = pipeline.find((s) => s.$facet);
     expect(facet).toBeDefined();
@@ -24,13 +27,17 @@ describe('buildCustomerDedupPipeline', () => {
     ]);
     expect(grouped[0]).toBe('$sort');
     expect(grouped[1]).toBe('$group');
-    expect(facet.$facet.grouped[1].$group._id).toBe('$contactNumber');
+    expect(facet.$facet.grouped[1].$group._id).toEqual({
+      $ifNull: ['$phoneKey', '$contactNumber'],
+    });
     expect(facet.$facet.grouped[2].$replaceRoot.newRoot).toBe('$doc');
     expect(facet.$facet.grouped[3].$sort.createdAt).toBe(-1);
 
     // Distinct count facet.
     expect(total).toEqual(['$group', '$count']);
-    expect(facet.$facet.total[0].$group._id).toBe('$contactNumber');
+    expect(facet.$facet.total[0].$group._id).toEqual({
+      $ifNull: ['$phoneKey', '$contactNumber'],
+    });
     expect(facet.$facet.total[1].$count).toBe('n');
   });
 
@@ -40,7 +47,8 @@ describe('buildCustomerDedupPipeline', () => {
       1,
       10,
     );
-    expect(pipeline[0].$match).toEqual({ customerName: 'Mamun' });
+    expect(pipeline[0].$match).toEqual({ mergedInto: null });
+    expect(pipeline[1].$match).toEqual({ customerName: 'Mamun' });
   });
 
   it('applies skip/limit from page and pageSize', () => {
