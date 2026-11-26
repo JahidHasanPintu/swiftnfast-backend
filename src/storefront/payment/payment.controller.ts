@@ -5,15 +5,38 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { Public } from 'src/common/decorators/public.decorator';
+import { StorefrontOptionalAuthGuard } from '../auth/storefront-auth.guards';
+import { StorefrontRequest } from '../auth/storefront-request.interface';
 import { EpsService } from './eps.service';
 import { PaymentService } from './payment.service';
+
+/**
+ * The order is created later, in the gateway callback, where there is no
+ * signed-in session. Whatever userId is saved here is the only thing that ties
+ * the order to the customer's account, so it comes from the verified token and
+ * never from the request body. Without this, an order paid while the profile
+ * had not loaded (userId: null) never appeared under My Orders.
+ */
+function withAccountOwner(req: StorefrontRequest, body: any) {
+  const pending = body?.pendingOrderData;
+  if (!pending || typeof pending !== 'object') return body;
+  const userId = req.user?.userId;
+  return {
+    ...body,
+    pendingOrderData: userId
+      ? { ...pending, userId, isGuest: false }
+      : { ...pending, userId: null },
+  };
+}
 
 @Public()
 @Controller('api/v1/payment')
@@ -53,7 +76,12 @@ export class PaymentController {
   }
 
   @Post('bkash/create-payment')
-  async createBkashPayment(@Body() body: any) {
+  @UseGuards(StorefrontOptionalAuthGuard)
+  async createBkashPayment(
+    @Req() req: StorefrontRequest,
+    @Body() rawBody: any,
+  ) {
+    const body = withAccountOwner(req, rawBody);
     console.log('[Payment Controller] POST /bkash/create-payment');
     console.log('[Payment Controller] Body:', JSON.stringify(body, null, 2));
     try {
@@ -118,7 +146,12 @@ export class PaymentController {
   // -------------------------------------------------------------------
 
   @Post('eps/create-payment')
-  async createEpsPayment(@Body() body: any) {
+  @UseGuards(StorefrontOptionalAuthGuard)
+  async createEpsPayment(
+    @Req() req: StorefrontRequest,
+    @Body() rawBody: any,
+  ) {
+    const body = withAccountOwner(req, rawBody);
     console.log('[Payment Controller] POST /eps/create-payment');
     console.log('[Payment Controller] Body:', JSON.stringify(body, null, 2));
     try {
