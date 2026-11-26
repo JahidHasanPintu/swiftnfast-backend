@@ -238,7 +238,13 @@ async function main() {
     .map(([key, rows]) => planGroup(key, rows));
 
   const mixed = plans.filter((p) => p.mixedNames);
-  if (SKIP_MIXED) plans = plans.filter((p) => !p.mixedNames);
+  // Phones of groups left unmerged: their rows keep sharing a number, so they
+  // must not get a phoneKey or the unique index could not be built.
+  const unmergedPhones = new Set<string>();
+  if (SKIP_MIXED) {
+    for (const p of mixed) unmergedPhones.add(p.phoneKey);
+    plans = plans.filter((p) => !p.mixedNames);
+  }
 
   // String ids may only be rewritten when no customer outside the group uses
   // them - otherwise another person's purchases would be moved.
@@ -353,9 +359,13 @@ async function main() {
       if (list.length) refTotals[`${coll}.${field}`] = list.length;
     }
   }
-  const singlesNeedingKey = live.filter(
-    (c: any) => phoneKeyOf(c) && !c.phoneKey && !mergedAway.has(String(c._id)),
-  ).length;
+  const needsKey = (c: any) =>
+    !!phoneKeyOf(c) &&
+    !c.phoneKey &&
+    !mergedAway.has(String(c._id)) &&
+    !unmergedPhones.has(phoneKeyOf(c)!) &&
+    !plans.some((p) => String(p.keep._id) === String(c._id));
+  const singlesNeedingKey = live.filter(needsKey).length;
 
   console.log('\n=== Customer merge', APPLY ? '(APPLY)' : '(DRY RUN)', runId, '===');
   console.log(`customers: ${all.length} total, ${live.length} live`);
@@ -518,8 +528,7 @@ async function main() {
 
   // ---- 6. backfill phoneKey on every other live row ----------------------
   const keyOps = live
-    .filter((c: any) => !mergedAway.has(String(c._id)) && !c.phoneKey && phoneKeyOf(c))
-    .filter((c: any) => !plans.some((p) => String(p.keep._id) === String(c._id)))
+    .filter(needsKey)
     .map((c: any) => ({ updateOne: { filter: { _id: c._id }, update: { $set: { phoneKey: phoneKeyOf(c) } } } }));
   if (keyOps.length) await customers.bulkWrite(keyOps, { ordered: false });
   console.log(`phoneKey backfilled on ${keyOps.length} other rows`);

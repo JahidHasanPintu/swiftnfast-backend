@@ -37,6 +37,8 @@ export const CustomerSchema = new mongoose.Schema(
     otp: { type: String },
     otpExpiry: { type: Date },
     otpVerified: { type: Boolean, default: false },
+    otpAttempts: { type: Number, default: 0 },
+    otpRequestedAt: { type: Date },
     resetToken: { type: String },
     resetTokenExpiry: { type: Date },
     status: {

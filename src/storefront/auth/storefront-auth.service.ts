@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -24,6 +26,17 @@ import {
 
 const OTP_LIFETIME_MS = 5 * 60 * 1000;
 const RESET_TOKEN_LIFETIME_MS = 15 * 60 * 1000;
+/** Wrong guesses allowed per OTP before it is burned. */
+const OTP_MAX_ATTEMPTS = 5;
+/** Minimum gap between two OTPs for the same account. */
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+
+/** Constant-time string comparison, so response timing leaks nothing. */
+function sameCode(a: string, b: string): boolean {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 
 function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -188,10 +201,24 @@ export class StorefrontAuthService {
       }
     }
 
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // A 6-digit code is only safe with few guesses per code and few codes
+    // per minute: with 5 attempts and a 60s cooldown an attacker gets at most
+    // 5 guesses a minute against a 1-in-a-million code.
+    const last = user.otpRequestedAt ? user.otpRequestedAt.getTime() : 0;
+    const waitMs = last + OTP_RESEND_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+      throw new HttpException(
+        `Please wait ${Math.ceil(waitMs / 1000)} seconds before requesting a new OTP`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
     user.otp = otp;
     user.otpExpiry = new Date(Date.now() + OTP_LIFETIME_MS);
     user.otpVerified = false;
+    user.otpAttempts = 0;
+    user.otpRequestedAt = new Date();
     await user.save();
 
     if (isPhoneId) {
@@ -229,16 +256,40 @@ export class StorefrontAuthService {
     if (!user.otp) {
       throw new BadRequestException('No OTP found. Please request a new OTP');
     }
-    if (user.otp !== String(body.otp)) {
-      throw new BadRequestException('Invalid OTP');
-    }
     if (!user.otpExpiry || user.otpExpiry.getTime() < Date.now()) {
       throw new BadRequestException(
         'OTP has expired. Please request a new OTP',
       );
     }
+    if (!sameCode(user.otp, String(body.otp ?? ''))) {
+      // Count the miss atomically so parallel guesses cannot all slip under
+      // the limit, then burn the code once the limit is reached.
+      const updated = await this.customerModel
+        .findOneAndUpdate(
+          { _id: user._id, otp: user.otp },
+          { $inc: { otpAttempts: 1 } },
+          { new: true },
+        )
+        .exec();
+      const attempts = updated?.otpAttempts ?? OTP_MAX_ATTEMPTS;
+      if (attempts >= OTP_MAX_ATTEMPTS) {
+        await this.customerModel
+          .updateOne(
+            { _id: user._id },
+            { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } },
+          )
+          .exec();
+        throw new BadRequestException(
+          'Too many incorrect attempts. Please request a new OTP',
+        );
+      }
+      throw new BadRequestException(
+        `Invalid OTP. ${OTP_MAX_ATTEMPTS - attempts} attempt(s) left`,
+      );
+    }
     user.otp = undefined;
     user.otpExpiry = undefined;
+    user.otpAttempts = 0;
     user.otpVerified = true;
     user.isVerified = true;
     await user.save();

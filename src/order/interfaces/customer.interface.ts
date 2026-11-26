@@ -32,6 +32,8 @@ export interface CustomerDocument extends Document {
   otp?: string;
   otpExpiry?: Date;
   otpVerified: boolean;
+  otpAttempts?: number;
+  otpRequestedAt?: Date;
   resetToken?: string;
   resetTokenExpiry?: Date;
   status?: 'active' | 'inactive' | 'blocked';

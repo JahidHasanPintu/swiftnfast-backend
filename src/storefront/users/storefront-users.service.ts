@@ -13,6 +13,22 @@ import {
   findLiveCustomerByPhone,
 } from '../../order/customer/customer-identity';
 
+/** Profile fields a customer may change on their own account. */
+const SELF_EDITABLE_FIELDS = [
+  'name',
+  'customerName',
+  'email',
+  'emailAddress',
+  'phone',
+  'contactNumber',
+  'address',
+  'shippingAddress',
+  'districtName',
+  'dateOfBirth',
+  'customerDateOfBirth',
+  'password',
+] as const;
+
 function sanitizeUser(user: any) {
   const doc = user.toObject ? user.toObject() : user;
   delete doc.password;
@@ -66,7 +82,14 @@ export class StorefrontUsersService {
     };
   }
 
-  async updateProfile(userId: string, body: any) {
+  async updateProfile(userId: string, rawBody: any) {
+    // A shopper edits their own profile only. Privileged and account-state
+    // fields are never taken from this request - in particular `role`, which
+    // would otherwise let a customer make themselves an admin.
+    const body: any = {};
+    for (const field of SELF_EDITABLE_FIELDS) {
+      if (rawBody?.[field] !== undefined) body[field] = rawBody[field];
+    }
     const newPhone = body.contactNumber || body.phone;
     if (newPhone) {
       const owner = await findLiveCustomerByPhone(this.customerModel, newPhone);
