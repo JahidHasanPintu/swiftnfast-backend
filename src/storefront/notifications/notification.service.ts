@@ -171,6 +171,7 @@ export class NotificationService {
           ctx.customerEmail,
           ctx.orderNumber,
           String(ctx.totalPrice),
+          ctx.customerName || 'Customer',
         );
         return true;
       }

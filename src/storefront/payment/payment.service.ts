@@ -578,6 +578,23 @@ export class PaymentService {
   }
 
   /**
+   * Map a raw gateway status/reason into safe, customer-friendly wording.
+   */
+  private customerFriendlyPaymentReason(reason: string): string {
+    const value = String(reason || '').toLowerCase();
+    if (value.includes('cancel')) {
+      return 'The payment was cancelled before it could be completed.';
+    }
+    if (value.includes('insufficient') || value.includes('balance')) {
+      return 'The payment could not be completed due to insufficient funds.';
+    }
+    if (value.includes('timeout') || value.includes('expire')) {
+      return 'The payment session expired before it could be completed.';
+    }
+    return 'The payment could not be processed by the payment provider.';
+  }
+
+  /**
    * Send payment failure email to customer when bKash payment fails.
    */
   private async sendPaymentFailureEmail(paymentID: string, reason: string) {
@@ -625,8 +642,8 @@ export class PaymentService {
       // Import MailService dynamically to avoid circular dependency issues
       // We'll use the transporter directly from the existing mail service
       const clientUrl = this.clientUrl();
-      const trackUrl = `${clientUrl}/trackorder/${pfu2Payment.orderId}`;
       const repayUrl = `${clientUrl}/account/orders`;
+      const friendlyReason = this.customerFriendlyPaymentReason(reason);
 
       const html = `
         <!DOCTYPE html>
@@ -655,25 +672,46 @@ export class PaymentService {
                     <td style="padding: 25px 30px;">
                       <p style="color: #374151; font-size: 16px; margin: 0 0 10px 0;">Dear <strong>${customerName}</strong>,</p>
                       <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
-                        Your payment for order <strong>#${pfu2Payment.orderId}</strong> could not be completed.
+                        We were unable to complete your recent payment for the following order.
                       </p>
                       <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 15px; margin: 20px 0;">
-                        <p style="margin: 0; color: #991b1b; font-size: 14px;"><strong>Reason:</strong> ${reason}</p>
-                        <p style="margin: 8px 0 0 0; color: #991b1b; font-size: 14px;"><strong>Amount:</strong> Tk ${pfu2Payment.amount}</p>
+                        <p style="margin: 0; color: #991b1b; font-size: 14px;"><strong>Order Number:</strong> #${pfu2Payment.orderId}</p>
+                        <p style="margin: 8px 0 0 0; color: #991b1b; font-size: 14px;"><strong>Payment Amount:</strong> ৳${pfu2Payment.amount}</p>
+                        <p style="margin: 8px 0 0 0; color: #991b1b; font-size: 14px;"><strong>Reason:</strong> ${friendlyReason}</p>
                       </div>
-                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 5px 0;">
-                        You can retry the payment from your account orders page.
+                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 12px 0;">
+                        You can visit your PFU2 account to review your payment status and try again.
                       </p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 0 30px 15px 30px; text-align: center;">
-                      <a href="${repayUrl}" style="display: inline-block; background: #0d6efd; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">Retry Payment</a>
+                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 12px 0;">
+                        If the amount has already been deducted from your account, please contact our support team before attempting another payment.
+                      </p>
+                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0;">
+                        We are happy to assist you in completing your order.
+                      </p>
                     </td>
                   </tr>
                   <tr>
                     <td style="padding: 0 30px 30px 30px; text-align: center;">
-                      <a href="${trackUrl}" style="display: inline-block; background: transparent; color: #0d6efd; padding: 10px 30px; text-decoration: none; border: 1px solid #0d6efd; border-radius: 8px; font-weight: 600; font-size: 14px;">Track Order</a>
+                      <a href="${repayUrl}" style="display: inline-block; background: #0d6efd; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">View Order &amp; Retry Payment</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 0 30px;">
+                      <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 0;">
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 15px 30px; text-align: center;">
+                      <p style="color: #6b7280; font-size: 13px; margin: 0 0 6px 0;">Best regards,</p>
+                      <p style="color: #6b7280; font-size: 13px; margin: 0 0 12px 0;">Team PFU2</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">PFU2 | Products from USA &amp; UK</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">International Shopping Made Easy</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Need assistance? We're here to help.</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">This is an automated notification from PFU2.</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
                     </td>
                   </tr>
                 </table>
@@ -698,7 +736,7 @@ export class PaymentService {
       await transporter.sendMail({
         from: `PFU2 <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
         to: customerEmail,
-        subject: `Payment Failed - Order ${pfu2Payment.orderId} - PFU2`,
+        subject: `Your Payment Could Not Be Completed | PFU2`,
         html,
       });
       console.log('[bKash] Payment failure email sent to:', customerEmail);
@@ -759,21 +797,24 @@ export class PaymentService {
                     <td style="padding: 25px 30px;">
                       <p style="color: #374151; font-size: 16px; margin: 0 0 10px 0;">Dear <strong>${customerName}</strong>,</p>
                       <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
-                        Your payment has been received successfully and your order has been placed.
+                        Thank you! We have successfully received your payment.
                       </p>
                       <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 15px; margin: 20px 0;">
-                        <p style="margin: 0; color: #065f46; font-size: 14px;"><strong>Order Number:</strong> ${orderNumber}</p>
-                        <p style="margin: 8px 0 0 0; color: #065f46; font-size: 14px;"><strong>Amount Paid:</strong> Tk ${pfu2Payment.amount}</p>
+                        <p style="margin: 0; color: #065f46; font-size: 14px;"><strong>Order Number:</strong> #${orderNumber}</p>
+                        <p style="margin: 8px 0 0 0; color: #065f46; font-size: 14px;"><strong>Amount Paid:</strong> ৳${pfu2Payment.amount}</p>
                         <p style="margin: 8px 0 0 0; color: #065f46; font-size: 14px;"><strong>Transaction ID:</strong> ${pfu2Payment.transactionId || 'N/A'}</p>
                       </div>
-                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 5px 0;">
-                        You can track your order status anytime from your account.
+                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 12px 0;">
+                        You can view your payment details and track the progress of your order through your PFU2 account.
+                      </p>
+                      <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0;">
+                        Thank you for shopping with PFU2. We appreciate your trust and look forward to serving you.
                       </p>
                     </td>
                   </tr>
                   <tr>
                     <td style="padding: 0 30px 30px 30px; text-align: center;">
-                      <a href="${trackUrl}" style="display: inline-block; background: #059669; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">Track My Order</a>
+                      <a href="${trackUrl}" style="display: inline-block; background: #059669; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">View My Order</a>
                     </td>
                   </tr>
                   <tr>
@@ -783,9 +824,16 @@ export class PaymentService {
                   </tr>
                   <tr>
                     <td style="padding: 15px 30px; text-align: center;">
-                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">PFU2</p>
-                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan - 01, Dhaka - 1212</p>
+                      <p style="color: #6b7280; font-size: 13px; margin: 0 0 6px 0;">Best regards,</p>
+                      <p style="color: #6b7280; font-size: 13px; margin: 0 0 12px 0;">Team PFU2</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">PFU2 | Products from USA &amp; UK</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">International Shopping Made Easy</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Need assistance? We're here to help.</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">This is an automated notification from PFU2.</p>
+                      <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
                     </td>
                   </tr>
                 </table>
@@ -809,7 +857,7 @@ export class PaymentService {
       await transporter.sendMail({
         from: `PFU2 <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
         to: customerEmail,
-        subject: `Payment Confirmed - Order ${orderNumber} - PFU2`,
+        subject: `Payment Received – Order #${orderNumber} | PFU2`,
         html,
       });
       console.log('[bKash] Payment success email sent to:', customerEmail);

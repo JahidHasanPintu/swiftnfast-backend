@@ -99,30 +99,38 @@ export class MailService {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
         <div style="background: #f8f9fa; border-radius: 8px; padding: 30px; text-align: center;">
-          <h2 style="color: #333; margin-bottom: 20px;">Your OTP Code</h2>
+          <h2 style="color: #333; margin-bottom: 20px;">Your PFU2 Verification Code</h2>
           <div style="background: #0d6efd; color: #fff; font-size: 32px; font-weight: bold;
                       padding: 15px 30px; border-radius: 8px; letter-spacing: 8px; display: inline-block;">
             ${otp}
           </div>
           <p style="color: #666; margin-top: 20px; font-size: 14px;">
-            This code will expire in 5 minutes.<br/>
-            Do not share this code with anyone.
+            Your PFU2 verification code is shown above.<br/>
+            This code is valid for 5 minutes. For your security, please do not share this code with anyone.
           </p>
         </div>
         <p style="color: #999; font-size: 12px; text-align: center; margin-top: 20px;">
-          If you did not request this code, please ignore this email.
+          If you did not request this code, you can safely ignore this email.
+        </p>
+        <p style="color: #666; font-size: 13px; text-align: center; margin-top: 12px;">
+          Best regards,<br/>Team PFU2
         </p>
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Gulshan - 01, Dhaka - 1212</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2 | Products from USA &amp; UK</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">International Shopping Made Easy</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Need assistance? We're here to help.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">This is an automated notification from PFU2.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
       </div>`;
 
     try {
       await this.transporter.sendMail({
         from: this.from,
         to: email,
-        subject: 'Your OTP Code - PFU2',
+        subject: 'Your PFU2 Verification Code',
         html,
       });
       this.logger.log(`OTP email sent to ${email}`);
@@ -145,27 +153,36 @@ export class MailService {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
         <div style="background: #f8f9fa; border-radius: 8px; padding: 30px;">
-          <h2 style="color: #333; margin-bottom: 15px;">New Price Request Received</h2>
+          <h2 style="color: #333; margin-bottom: 15px;">New Customer Price Request</h2>
+          <p style="color: #555; font-size: 15px;">Hello Team,</p>
           <p style="color: #555; font-size: 15px;">
-            <strong>${customerName}</strong> has submitted a new price request.
+            <strong>${customerName}</strong> has submitted a new price request through the PFU2 website.
           </p>
           <p style="color: #555; font-size: 15px;">
-            Please review and update the pricing in the admin panel.
+            Please review the requested products and update the final prices through the admin portal at your earliest convenience.
           </p>
           <div style="text-align: center; margin: 25px 0;">
             <a href="${adminUrl}"
                style="background: #0d6efd; color: #fff; padding: 12px 30px; text-decoration: none;
                       border-radius: 6px; font-weight: bold; display: inline-block;">
-              View in Admin Panel
+              Review Price Request
             </a>
           </div>
           <p style="color: #999; font-size: 12px; text-align: center;">
-            Cart ID: ${cartId}
+            Cart Reference: ${cartId}
+          </p>
+          <p style="color: #666; font-size: 13px; text-align: center; margin-top: 12px;">
+            Best regards,<br/>Team PFU2
           </p>
           <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
-          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2</p>
-          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Gulshan - 01, Dhaka - 1212</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2 | Products from USA &amp; UK</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">International Shopping Made Easy</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Need assistance? We're here to help.</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">This is an automated notification from PFU2.</p>
+          <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
         </div>
       </div>`;
 
@@ -176,7 +193,7 @@ export class MailService {
         this.transporter.sendMail({
           from: this.from,
           to,
-          subject: 'New Price Request Received - PFU2',
+          subject: 'New Customer Price Request | PFU2',
           html,
         }),
       ),
@@ -240,16 +257,17 @@ export class MailService {
                 <tr>
                   <td style="padding: 25px 30px;">
                     <p style="color: #374151; font-size: 16px; margin: 0 0 10px 0;">Dear <strong>${customerName}</strong>,</p>
-                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">Great news! The prices for your requested items have been updated. You can now review the prices and place your order.</p>
+                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 12px 0;">Great news! Our team has reviewed your requested products and updated the final prices.</p>
+                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">You can now review your updated quote and proceed with placing your order.</p>
                     <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 15px; margin: 20px 0;">
-                      <p style="margin: 0; color: #166534; font-size: 14px;">Your cart is ready for checkout. Please review the updated prices and complete your order.</p>
+                      <p style="margin: 0; color: #166534; font-size: 14px;">If you have any questions or need assistance, our support team will be happy to help. Thank you for choosing PFU2. We look forward to bringing your favourite products from the USA and UK right to your doorstep.</p>
                     </div>
                   </td>
                 </tr>
                 <!-- CTA Button -->
                 <tr>
                   <td style="padding: 0 30px 30px 30px; text-align: center;">
-                    <a href="${cartUrl}" style="display: inline-block; background: #22c55e; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">Go to Cart & Place Order</a>
+                    <a href="${cartUrl}" style="display: inline-block; background: #22c55e; color: #ffffff; padding: 14px 40px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">Review Prices &amp; Place Order</a>
                   </td>
                 </tr>
                 <!-- Divider -->
@@ -261,16 +279,21 @@ export class MailService {
                 <!-- Footer -->
                 <tr>
                   <td style="padding: 20px 30px; text-align: center;">
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0 0 5px 0;">If you have any questions, please contact our support team.</p>
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0;">This is an automated email. Please do not reply.</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0 0 6px 0;">Best regards,</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0;">Team PFU2</p>
                   </td>
                 </tr>
                 <!-- Contact Footer -->
                 <tr>
                   <td style="padding: 0 30px 20px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Gulshan - 01, Dhaka - 1212</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2 | Products from USA &amp; UK</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">International Shopping Made Easy</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Need assistance? We're here to help.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">This is an automated notification from PFU2.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
                   </td>
                 </tr>
               </table>
@@ -284,7 +307,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: email,
-        subject: `Prices Updated - Ready to Order - PFU2`,
+        subject: `Your Final Prices Are Ready! | PFU2`,
         html,
       });
       this.logger.log(`Price updated email sent to ${email} for cart ${cartId}`);
@@ -298,33 +321,42 @@ export class MailService {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
         <div style="background: #f8f9fa; border-radius: 8px; padding: 30px;">
-          <h2 style="color: #333; margin-bottom: 15px;">Reset Your Password</h2>
+          <h2 style="color: #333; margin-bottom: 15px;">Reset Your PFU2 Password</h2>
+          <p style="color: #555; font-size: 15px;">Hello,</p>
           <p style="color: #555; font-size: 15px;">
-            You requested a password reset. Click the button below to set a new password.
+            We received a request to reset the password for your PFU2 account. Please click the button below to create a new password.
           </p>
           <div style="text-align: center; margin: 25px 0;">
             <a href="${resetUrl}"
                style="background: #dc3545; color: #fff; padding: 12px 30px; text-decoration: none;
                       border-radius: 6px; font-weight: bold; display: inline-block;">
-              Reset Password
+              Reset My Password
             </a>
           </div>
           <p style="color: #666; font-size: 13px;">
-            This link will expire in 15 minutes.<br/>
-            If you did not request this, please ignore this email.
+            For your security, this link will expire in 15 minutes.<br/>
+            If you did not request a password reset, you can safely ignore this email. Your existing password will remain unchanged.
+          </p>
+          <p style="color: #666; font-size: 13px; margin-top: 12px;">
+            Best regards,<br/>Team PFU2
           </p>
         </div>
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Gulshan - 01, Dhaka - 1212</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2 | Products from USA &amp; UK</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">International Shopping Made Easy</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Need assistance? We're here to help.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">This is an automated notification from PFU2.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
       </div>`;
 
     try {
       await this.transporter.sendMail({
         from: this.from,
         to: email,
-        subject: 'Reset Your Password - PFU2',
+        subject: 'Reset Your PFU2 Password',
         html,
       });
       this.logger.log(`Password reset email sent to ${email}`);
@@ -337,32 +369,53 @@ export class MailService {
     email: string,
     orderNumber: string,
     totalPrice: string,
+    customerName: string = 'Customer',
   ): Promise<void> {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
         <div style="background: #f8f9fa; border-radius: 8px; padding: 30px;">
-          <h2 style="color: #28a745; margin-bottom: 15px;">Order Confirmed!</h2>
+          <h2 style="color: #28a745; margin-bottom: 15px;">Thank You for Your Order!</h2>
+          <p style="color: #555; font-size: 15px;">Dear <strong>${customerName}</strong>,</p>
           <p style="color: #555; font-size: 15px;">
-            Thank you for your order. Your order has been placed successfully.
+            Thank you for shopping with PFU2. Your order has been placed successfully, and our team will review it and take care of the next steps.
           </p>
           <div style="background: #fff; border: 1px solid #dee2e6; border-radius: 6px; padding: 15px; margin: 20px 0;">
-            <p style="margin: 5px 0;"><strong>Total:</strong> Tk ${totalPrice}</p>
+            <p style="margin: 5px 0;"><strong>Order Number:</strong> #${orderNumber}</p>
+            <p style="margin: 5px 0;"><strong>Order Total:</strong> ৳${totalPrice}</p>
           </div>
           <p style="color: #666; font-size: 13px;">
-            You can track your order status in your account.
+            You can view your order details and track its progress through your PFU2 account. We will keep you updated throughout your order journey.
+          </p>
+          <p style="color: #666; font-size: 13px;">
+            Thank you for trusting PFU2 with your international shopping needs.
+          </p>
+          <div style="text-align: center; margin: 25px 0;">
+            <a href="${this.clientUrl}/my-orders"
+               style="background: #28a745; color: #fff; padding: 12px 30px; text-decoration: none;
+                      border-radius: 6px; font-weight: bold; display: inline-block;">
+              View My Order
+            </a>
+          </div>
+          <p style="color: #666; font-size: 13px; margin-top: 12px;">
+            Best regards,<br/>Team PFU2
           </p>
         </div>
         <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Gulshan - 01, Dhaka - 1212</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">PFU2 | Products from USA &amp; UK</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">International Shopping Made Easy</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Need assistance? We're here to help.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">This is an automated notification from PFU2.</p>
+        <p style="color: #999; font-size: 11px; text-align: center; margin: 5px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
       </div>`;
 
     try {
       await this.transporter.sendMail({
         from: this.from,
         to: email,
-        subject: `Order Confirmed - PFU2`,
+        subject: `Thank You for Your Order! #${orderNumber} | PFU2`,
         html,
       });
       this.logger.log(`Order confirmation email sent to ${email}`);
@@ -381,33 +434,37 @@ export class MailService {
     productImageUrl?: string,
   ): Promise<void> {
     const statusConfig: Record<string, { color: string; icon: string; message: string; title: string }> = {
-      Pending: { color: '#f59e0b', icon: '⏳', title: 'Order Received', message: 'Your order has been received and is being reviewed by our team.' },
-      PENDING: { color: '#f59e0b', icon: '⏳', title: 'Order Received', message: 'Your order has been received and is being reviewed by our team.' },
-      Confirmed: { color: '#3b82f6', icon: '✓', title: 'Order Confirmed', message: 'Your order has been confirmed and is being prepared.' },
-      CONFIRMED: { color: '#3b82f6', icon: '✓', title: 'Order Confirmed', message: 'Your order has been confirmed and is being prepared.' },
-      Processing: { color: '#8b5cf6', icon: '⚙', title: 'Order Processing', message: 'Your order is currently being processed.' },
-      PROCESSING: { color: '#8b5cf6', icon: '⚙', title: 'Order Processing', message: 'Your order is currently being processed.' },
-      Purchased: { color: '#10b981', icon: '🛒', title: 'Item Purchased', message: 'Your item has been purchased and is on its way to our warehouse.' },
-      purchased: { color: '#10b981', icon: '🛒', title: 'Item Purchased', message: 'Your item has been purchased and is on its way to our warehouse.' },
-      'Ready To Deliver': { color: '#6366f1', icon: '📦', title: 'Ready to Deliver', message: 'Your order is packed and ready for delivery.' },
-      Shipped: { color: '#0ea5e9', icon: '🚚', title: 'Order Shipped', message: 'Great news! Your order has been shipped and is on its way to you.' },
-      SHIPPED: { color: '#0ea5e9', icon: '🚚', title: 'Order Shipped', message: 'Great news! Your order has been shipped and is on its way to you.' },
-      Delivered: { color: '#22c55e', icon: '🎉', title: 'Order Delivered', message: 'Your order has been delivered successfully. Thank you for shopping with us!' },
-      FULL_DELIVERED: { color: '#22c55e', icon: '🎉', title: 'Order Delivered', message: 'Your order has been delivered successfully. Thank you for shopping with us!' },
-      PARTIAL_DELIVERED: { color: '#22c55e', icon: '🎉', title: 'Partial Delivery', message: 'Part of your order has been delivered. The remaining items will arrive soon.' },
-      Cancelled: { color: '#ef4444', icon: '✕', title: 'Order Cancelled', message: 'Your order has been cancelled. If you have any questions, please contact our support team.' },
-      CANCELLED: { color: '#ef4444', icon: '✕', title: 'Order Cancelled', message: 'Your order has been cancelled. If you have any questions, please contact our support team.' },
-      cancelled: { color: '#ef4444', icon: '✕', title: 'Order Cancelled', message: 'Your order has been cancelled. If you have any questions, please contact our support team.' },
-      stockout: { color: '#ef4444', icon: '⚠', title: 'Item Out of Stock', message: 'Unfortunately, one or more items in your order are currently out of stock. Our team will contact you shortly.' },
+      Pending: { color: '#f59e0b', icon: '⏳', title: 'Order Received', message: "We've received your order. Our team is reviewing the details and will update you shortly." },
+      PENDING: { color: '#f59e0b', icon: '⏳', title: 'Order Received', message: "We've received your order. Our team is reviewing the details and will update you shortly." },
+      Confirmed: { color: '#3b82f6', icon: '✓', title: 'Confirmed', message: 'Your order has been confirmed. Our team will now proceed with the next steps.' },
+      CONFIRMED: { color: '#3b82f6', icon: '✓', title: 'Confirmed', message: 'Your order has been confirmed. Our team will now proceed with the next steps.' },
+      Processing: { color: '#8b5cf6', icon: '⚙', title: 'Processing', message: "Our team is processing your order. We'll keep you updated as it progresses." },
+      PROCESSING: { color: '#8b5cf6', icon: '⚙', title: 'Processing', message: "Our team is processing your order. We'll keep you updated as it progresses." },
+      Purchased: { color: '#10b981', icon: '🛒', title: 'Purchased', message: "Great news! Your product has been purchased from the retailer. We'll notify you once it reaches our overseas warehouse." },
+      purchased: { color: '#10b981', icon: '🛒', title: 'Purchased', message: "Great news! Your product has been purchased from the retailer. We'll notify you once it reaches our overseas warehouse." },
+      USWAREHOUSE: { color: '#10b981', icon: '🏬', title: 'Received at US Warehouse', message: 'Your product has arrived at our USA warehouse and is awaiting preparation for shipment to Bangladesh.' },
+      CARGO: { color: '#0ea5e9', icon: '✈', title: 'On the Way to Dhaka', message: "Your product is on its way to Bangladesh. We're getting closer to bringing it to your doorstep!" },
+      DHAKAAIRPORT: { color: '#f59e0b', icon: '🛃', title: 'Customs Clearance', message: "Your shipment is undergoing customs clearance in Bangladesh. We'll notify you once it is cleared and received at our Dhaka office." },
+      BDOFFICE: { color: '#6366f1', icon: '🏢', title: 'Received at Dhaka Office', message: 'Great news! Your product has arrived at our Dhaka office. Our team will coordinate the next steps for delivery.' },
+      'Ready To Deliver': { color: '#6366f1', icon: '📦', title: 'Ready for Delivery', message: 'Your order is ready for delivery. Our team will arrange dispatch or contact you if any further information is required.' },
+      Shipped: { color: '#0ea5e9', icon: '🚚', title: 'Shipped', message: 'Your order has been dispatched and is on its way to your delivery address.' },
+      SHIPPED: { color: '#0ea5e9', icon: '🚚', title: 'Shipped', message: 'Your order has been dispatched and is on its way to your delivery address.' },
+      Delivered: { color: '#22c55e', icon: '🎉', title: 'Delivered', message: 'Your order has been delivered. Thank you for shopping with PFU2. We hope you enjoy your purchase!' },
+      FULL_DELIVERED: { color: '#22c55e', icon: '🎉', title: 'Delivered', message: 'Your order has been delivered. Thank you for shopping with PFU2. We hope you enjoy your purchase!' },
+      PARTIAL_DELIVERED: { color: '#22c55e', icon: '🎉', title: 'Partially Delivered', message: "Some items from your order have been delivered. We'll keep you updated on the remaining items." },
+      Cancelled: { color: '#ef4444', icon: '✕', title: 'Cancelled', message: 'Your order has been cancelled. Please contact our support team if you have any questions or need assistance.' },
+      CANCELLED: { color: '#ef4444', icon: '✕', title: 'Cancelled', message: 'Your order has been cancelled. Please contact our support team if you have any questions or need assistance.' },
+      cancelled: { color: '#ef4444', icon: '✕', title: 'Cancelled', message: 'Your order has been cancelled. Please contact our support team if you have any questions or need assistance.' },
+      stockout: { color: '#ef4444', icon: '⚠', title: 'Out of Stock', message: "We're sorry, but one or more of your requested products are currently unavailable. Our team will contact you to discuss the available options." },
     };
 
-    const config = statusConfig[status] || { color: '#6b7280', icon: '📋', title: 'Order Updated', message: `Your order status has been updated to ${status}.` };
+    const config = statusConfig[status] || { color: '#6b7280', icon: '📋', title: 'General Status Update', message: 'There is a new update regarding your order. Please visit your PFU2 account for the latest details.' };
     const trackUrl = `${this.clientUrl}/my-orders`;
     const itemRow = productName
       ? `<p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Item:</strong> ${productName}</p>`
       : '';
     const totalRow = totalPrice
-      ? `<p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Total:</strong> Tk ${totalPrice.toLocaleString()}</p>`
+      ? `<p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Total:</strong> ৳${totalPrice.toLocaleString()}</p>`
       : '';
     const detailRows = `${itemRow}${totalRow}`;
     const priceSection = detailRows
@@ -446,9 +503,15 @@ export class MailService {
                 <tr>
                   <td style="padding: 25px 30px;">
                     <p style="color: #374151; font-size: 16px; margin: 0 0 10px 0;">Dear <strong>${customerName}</strong>,</p>
+                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 15px 0;">We have an update regarding your PFU2 order.</p>
+                    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin: 0 0 20px 0;">
+                      <p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Order Number:</strong> #${orderNumber}</p>
+                      <p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Current Status:</strong> ${config.title}</p>
+                    </div>
                     <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">${config.message}</p>
                     ${priceSection}
-                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 5px 0;">You can track your order status anytime from your account dashboard.</p>
+                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0 0 8px 0;">You can track your order and view the latest updates by clicking the button below.</p>
+                    <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0;">If you have any questions, our support team is always happy to assist you. Thank you for choosing PFU2.</p>
                   </td>
                 </tr>
                 <!-- CTA Button -->
@@ -466,16 +529,21 @@ export class MailService {
                 <!-- Footer -->
                 <tr>
                   <td style="padding: 20px 30px; text-align: center;">
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0 0 5px 0;">If you have any questions, please contact our support team.</p>
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0;">This is an automated email. Please do not reply.</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0 0 6px 0;">Best regards,</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0;">Team PFU2</p>
                   </td>
                 </tr>
                 <!-- Contact Footer -->
                 <tr>
                   <td style="padding: 0 30px 20px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Gulshan - 01, Dhaka - 1212</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2 | Products from USA &amp; UK</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">International Shopping Made Easy</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Need assistance? We're here to help.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">This is an automated notification from PFU2.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
                   </td>
                 </tr>
               </table>
@@ -488,7 +556,7 @@ export class MailService {
     const mailOptions = {
       from: this.from,
       to: email,
-      subject: `${config.title} - PFU2`,
+      subject: `${config.title} – Order #${orderNumber} | PFU2`,
       html,
     };
     const attachments = productImageUrl
@@ -654,16 +722,21 @@ export class MailService {
                 <!-- Footer -->
                 <tr>
                   <td style="padding: 20px 30px; text-align: center;">
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0 0 5px 0;">If you have any questions, please contact our support team.</p>
-                    <p style="color: #9ca3af; font-size: 12px; margin: 0;">This is an automated email. Please do not reply.</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0 0 6px 0;">Best regards,</p>
+                    <p style="color: #6b7280; font-size: 13px; margin: 0;">Team PFU2</p>
                   </td>
                 </tr>
                 <!-- Contact Footer -->
                 <tr>
                   <td style="padding: 0 30px 20px 30px; text-align: center; border-top: 1px solid #e5e7eb;">
-                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Contact: 09678882888, 01613-333011 | Email: shop.pfu2@gmail.com</p>
-                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Gulshan - 01, Dhaka - 1212</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 15px 0 3px 0;">PFU2 | Products from USA &amp; UK</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">International Shopping Made Easy</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Need assistance? We're here to help.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Phone: 09678882888 | WhatsApp: 01613-333011</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">Email: shop.pfu2@gmail.com | www.pfu2.com</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">House 56, Road 01, Block A, Niketan, Gulshan-1, Dhaka-1212, Bangladesh</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">This is an automated notification from PFU2.</p>
+                    <p style="color: #9ca3af; font-size: 11px; margin: 3px 0;">© ${new Date().getFullYear()} PFU2. All rights reserved.</p>
                   </td>
                 </tr>
               </table>
