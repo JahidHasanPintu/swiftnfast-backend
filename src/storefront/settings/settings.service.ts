@@ -1,6 +1,13 @@
 import { HttpException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import {
+  PUBLIC_SETTING_KEYS,
+  isPublicSettingKey,
+  maskSetting,
+} from './settings.security';
+
+const SETTING_FIELDS = 'key value label updated_at createdAt updatedAt -_id';
 
 @Injectable()
 export class SettingsService {
@@ -8,23 +15,36 @@ export class SettingsService {
     @InjectModel('Setting') private readonly settingModel: Model<any>,
   ) {}
 
-  async findAll() {
+  /** Public (unauthenticated) listing: allowlisted keys only. */
+  async findAllPublic() {
     return this.settingModel
-      .find({})
+      .find({ key: { $in: [...PUBLIC_SETTING_KEYS] } })
       .sort({ updated_at: -1 })
-      .select('key value label updated_at createdAt updatedAt -_id')
+      .select(SETTING_FIELDS)
+      .lean()
       .exec();
   }
 
-  async findByKey(key: string) {
-    const setting = await this.settingModel
-      .findOne({ key })
-      .select('key value label updated_at createdAt updatedAt -_id')
-      .exec();
+  /** Public (unauthenticated) single lookup: 404 for anything not allowlisted. */
+  async findPublicByKey(key: string) {
+    const setting = isPublicSettingKey(key)
+      ? await this.settingModel.findOne({ key }).select(SETTING_FIELDS).lean().exec()
+      : null;
     if (!setting) {
       throw new HttpException({ message: 'Setting not found' }, 404);
     }
-    return setting.toObject ? setting.toObject() : setting;
+    return setting;
+  }
+
+  /** Admin listing: every key, secret values masked. */
+  async findAllMasked() {
+    const docs = await this.settingModel
+      .find({})
+      .sort({ updated_at: -1 })
+      .select(SETTING_FIELDS)
+      .lean()
+      .exec();
+    return docs.map((d) => maskSetting(d));
   }
 
   async getByKey(key: string): Promise<any | null> {

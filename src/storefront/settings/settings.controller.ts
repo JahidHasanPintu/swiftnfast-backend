@@ -7,14 +7,14 @@ import { SettingsService } from './settings.service';
 export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
+  /** Public site settings only (rates, contact, social). Secrets are never returned. */
   @Get()
   async findAll() {
-    const docs = await this.settingsService.findAll();
-    return docs;
+    return this.settingsService.findAllPublic();
   }
 
   @Get(':key')
   async findByKey(@Param('key') key: string) {
-    return this.settingsService.findByKey(key);
+    return this.settingsService.findPublicByKey(key);
   }
 }

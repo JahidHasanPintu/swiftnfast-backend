@@ -9,6 +9,11 @@ import * as mongoose from 'mongoose';
 import { Model } from 'mongoose';
 import { StorageService } from 'src/storage/storage.service';
 import { generateImageUrl } from '../utils/image-url.util';
+import {
+  isMaskEcho,
+  isSecretSettingKey,
+  maskSetting,
+} from '../settings/settings.security';
 
 function toBool(v: any): boolean | undefined {
   if (v === undefined || v === null || v === '') return undefined;
@@ -689,17 +694,34 @@ export class AdminCatalogService {
   // Settings
   // ==========================================================================
 
+  /** Every setting, with secret values masked. Admins can replace secrets, not read them. */
+  async listSettingsMasked() {
+    const docs = await this.settingModel
+      .find({})
+      .sort({ updated_at: -1 })
+      .select('key value label updated_at createdAt updatedAt -_id')
+      .lean()
+      .exec();
+    return docs.map((d) => maskSetting(d));
+  }
+
   async upsertSetting(body: { key?: string; value?: string; label?: string }) {
     if (!body.key || body.value === undefined) {
       throw new BadRequestException('Key and value are required');
     }
+    // The admin UI shows secrets as "********". If that mask is submitted back,
+    // keep the stored secret instead of overwriting it with asterisks.
+    const keepSecret = isSecretSettingKey(body.key) && isMaskEcho(body.value);
     const setting = await this.settingModel.findOne({ key: body.key }).exec();
     if (setting) {
-      setting.value = body.value;
+      if (!keepSecret) setting.value = body.value;
       if (body.label) setting.label = body.label;
       setting.updated_at = new Date();
       await setting.save();
-      return { created: false, setting };
+      return { created: false, setting: maskSetting(setting) };
+    }
+    if (keepSecret) {
+      throw new BadRequestException('A real value is required for a new secret setting');
     }
     const created = await this.settingModel.create({
       key: body.key,
@@ -707,7 +729,7 @@ export class AdminCatalogService {
       label: body.label,
       updated_at: new Date(),
     });
-    return { created: true, setting: created };
+    return { created: true, setting: maskSetting(created) };
   }
 
   async removeSetting(keyOrId: string) {

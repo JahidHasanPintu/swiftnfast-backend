@@ -302,6 +302,12 @@ export class AdminCatalogController {
   // Settings
   // =========================================================================
 
+  /** Admin listing of ALL settings; secret values (tokens, API keys) are masked. */
+  @Get('admin/settings')
+  async listSettings() {
+    return this.adminCatalogService.listSettingsMasked();
+  }
+
   /** Upsert by key — mirrors the legacy non-enveloped response. */
   @Patch('settings')
   async upsertSetting(@Res() res: Response, @Body() body: any) {
