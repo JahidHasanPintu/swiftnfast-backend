@@ -34,6 +34,9 @@ import Pfu2PaymentSchema from 'src/storefront/schemas/pfu2-payment.schema';
 import { PreStockOrderSchema } from 'src/storefront/schemas/pre-stock-order.schema';
 import { CouponSchema } from 'src/storefront/schemas/coupon.schema';
 import SmsLogSchema from 'src/storefront/sms/schemas/sms-log.schema';
+import SmsContactGroupSchema from 'src/storefront/sms/schemas/sms-contact-group.schema';
+import SmsCampaignSchema from 'src/storefront/sms/schemas/sms-campaign.schema';
+import SmsCampaignRecipientSchema from 'src/storefront/sms/schemas/sms-campaign-recipient.schema';
 import { AdminNotificationSchema } from 'src/storefront/notifications/admin-notification.schema';
 
 /**
@@ -79,6 +82,9 @@ import { AdminNotificationSchema } from 'src/storefront/notifications/admin-noti
       { name: 'PreStockOrder', schema: PreStockOrderSchema },
       { name: 'Coupon', schema: CouponSchema },
       { name: 'SmsLog', schema: SmsLogSchema },
+      { name: 'SmsContactGroup', schema: SmsContactGroupSchema },
+      { name: 'SmsCampaign', schema: SmsCampaignSchema },
+      { name: 'SmsCampaignRecipient', schema: SmsCampaignRecipientSchema },
       { name: 'AdminNotification', schema: AdminNotificationSchema },
     ]),
   ],
