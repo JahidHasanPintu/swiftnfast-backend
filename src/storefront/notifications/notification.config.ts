@@ -117,7 +117,7 @@ export const NOTIFICATION_CONFIG: Record<
     email: { enabled: true },
     sms: { enabled: true },
     smsTemplate:
-      'Hi {{customerName}}, your order has been confirmed and we are processing it now. - PFU2',
+      'Hi {{customerName}}, your order {{orderNumber}} has been confirmed and we are processing it now. - PFU2',
     smsPurpose: 'ORDER_STATUS',
   },
 

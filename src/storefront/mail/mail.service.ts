@@ -415,10 +415,10 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: email,
-        subject: `Thank You for Your Order! #${orderNumber} | PFU2`,
+        subject: `Order Confirmation #${orderNumber} - PFU2`,
         html,
       });
-      this.logger.log(`Order confirmation email sent to ${email}`);
+      this.logger.log(`Order confirmation email sent to ${email} for order ${orderNumber}`);
     } catch (err) {
       this.logger.error(`Failed to send order confirmation email to ${email}`, err.stack);
     }
