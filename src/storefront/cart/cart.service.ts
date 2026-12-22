@@ -242,6 +242,9 @@ export class CartService {
     const liveOutside = outsideItems.filter(
       (i) => i.adminStatus !== 'CANCELLED',
     );
+    const hasUnpricedLiveOutside =
+      liveOutside.length > 0 &&
+      liveOutside.some((i) => i.priceManuallyUpdated !== true);
     const readyToOrder =
       liveOutside.length === 0 ||
       liveOutside.every((i) => i.priceManuallyUpdated === true);
@@ -726,6 +729,22 @@ export class CartService {
     items[idx].adminStatus = status as any;
     if (body.reason !== undefined) items[idx].adminReason = body.reason;
     if (status === 'PENDING') items[idx].adminReason = undefined;
+
+    const actor = (body as any).updatedBy || undefined;
+    if (status === 'CANCELLED') {
+      cart.cancelledBy = actor || cart.cancelledBy || null;
+      cart.cancelledAt = new Date();
+    } else {
+      const stillAllCancelled =
+        items.length > 0 &&
+        items.every((it: any) => it.adminStatus === 'CANCELLED');
+      if (!stillAllCancelled) {
+        cart.cancelledBy = null;
+        cart.cancelledAt = null;
+      }
+    }
+    if (actor) cart.updatedBy = actor;
+
     cart.items = items;
     await cart.save();
     return { ...(await this.enrich(cart)), previousAdminStatus };
@@ -853,6 +872,7 @@ export class CartService {
     if (cart.isRequested) {
       cart.requestedAt = new Date();
       cart.isRead = false;
+      cart.updatedBy = 'Customer';
     }
   }
 
@@ -984,7 +1004,7 @@ export class CartService {
     }
 
     // Derived status shown in the admin table: all lines cancelled -> cancelled,
-    // otherwise priced when the admin has set prices, otherwise pending.
+    // otherwise priced when every live outside_order item has been priced.
     const status = String(query.status || '').toLowerCase();
     const notAllCancelled = {
       items: { $elemMatch: { adminStatus: { $ne: 'CANCELLED' } } },
@@ -992,14 +1012,23 @@ export class CartService {
     const allCancelled = {
       items: { $not: { $elemMatch: { adminStatus: { $ne: 'CANCELLED' } } } },
     };
+    const hasUnpricedLiveOutside = {
+      items: {
+        $elemMatch: {
+          type: 'outside_order',
+          adminStatus: { $ne: 'CANCELLED' },
+          priceManuallyUpdated: { $ne: true },
+        },
+      },
+    };
     if (status === 'cancelled') {
       Object.assign(filter, allCancelled);
     } else if (status === 'priced') {
-      Object.assign(filter, notAllCancelled, { isPriceUpdated: true });
-    } else if (status === 'pending') {
       Object.assign(filter, notAllCancelled, {
-        isPriceUpdated: { $ne: true },
+        $nor: [hasUnpricedLiveOutside],
       });
+    } else if (status === 'pending') {
+      Object.assign(filter, notAllCancelled, hasUnpricedLiveOutside);
     }
 
     const sort: Record<string, any> = { requestedAt: -1 };

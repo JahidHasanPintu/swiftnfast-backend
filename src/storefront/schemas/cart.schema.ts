@@ -87,6 +87,8 @@ export const CartSchema = new mongoose.Schema(
     couponCode: { type: String }, // set while a coupon is applied
     totalPrice: { type: Number, default: 0 },
     updatedBy: { type: String },
+    cancelledBy: { type: String, default: null },
+    cancelledAt: { type: Date, default: null },
     // Last customer SMS outcome for the price queue (PRICE_UPDATED / cancel /
     // hold). SUCCESS | FAILED | null (never sent). Shown in the admin cart
     // modal so a failed SMS can be re-sent manually.

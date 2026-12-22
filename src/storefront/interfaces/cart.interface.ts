@@ -61,6 +61,8 @@ discount?: number;
 couponCode?: string;
   totalPrice?: number;
   updatedBy?: string;
+  cancelledBy?: string | null;
+  cancelledAt?: Date | null;
   shippingAddress?: any;
   billingAddress?: any;
   createdAt?: Date;
