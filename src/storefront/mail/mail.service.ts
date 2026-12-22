@@ -58,6 +58,7 @@ export class MailService {
   private readonly from: string;
   private readonly priceRequestRecipients: string[];
   private readonly clientUrl: string;
+  private readonly adminUrl: string;
 
   constructor(private readonly config: ConfigService) {
     const smtpFrom = this.config.get('SMTP_FROM') || this.config.get('SMTP_USER');
@@ -76,7 +77,9 @@ export class MailService {
       );
     }
 
-    this.clientUrl = this.config.get('CLIENT_URL') || 'http://localhost:5173';
+    this.clientUrl = this.config.get('CLIENT_URL') || 'http://localhost:3000';
+    this.adminUrl =
+      this.config.get('ADMIN_URL') || this.config.get('ADMIN_PANEL_URL') || 'https://swiftnfast.com';
 
     this.transporter = nodemailer.createTransport({
       host: this.config.get('SMTP_HOST'),
@@ -149,7 +152,7 @@ export class MailService {
       return;
     }
 
-    const adminUrl = `${this.clientUrl}/dashboard/pfu2/carts`;
+    const adminUrl = `${this.adminUrl}/dashboard/pfu2/carts`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
         <div style="background: #f8f9fa; border-radius: 8px; padding: 30px;">
@@ -390,10 +393,10 @@ export class MailService {
             Thank you for trusting PFU2 with your international shopping needs.
           </p>
           <div style="text-align: center; margin: 25px 0;">
-            <a href="${this.clientUrl}/my-orders"
+            <a href="${this.clientUrl}/trackorder/${encodeURIComponent(orderNumber)}"
                style="background: #28a745; color: #fff; padding: 12px 30px; text-decoration: none;
                       border-radius: 6px; font-weight: bold; display: inline-block;">
-              View My Order
+              Track My Order
             </a>
           </div>
           <p style="color: #666; font-size: 13px; margin-top: 12px;">
@@ -459,7 +462,7 @@ export class MailService {
     };
 
     const config = statusConfig[status] || { color: '#6b7280', icon: '📋', title: 'General Status Update', message: 'There is a new update regarding your order. Please visit your PFU2 account for the latest details.' };
-    const trackUrl = `${this.clientUrl}/my-orders`;
+    const trackUrl = `${this.clientUrl}/trackorder/${encodeURIComponent(orderNumber)}`;
     const itemRow = productName
       ? `<p style="margin: 5px 0; font-size: 14px; color: #555;"><strong>Item:</strong> ${productName}</p>`
       : '';
