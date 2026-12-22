@@ -112,6 +112,18 @@ export class OrderService {
       await session.commitTransaction();
       session.endSession();
 
+      // Confirmation email + SMS (same as storefront order flow).
+      this.notificationService
+        .notify('ORDER_CREATED', {
+          customerName: customer.customerName,
+          customerEmail: customer.emailAddress || undefined,
+          customerPhone: customer.contactNumber || customerInfo.contactNumber,
+          orderNumber: orderId,
+          totalPrice: customerInfo.grandTotal,
+          status: 'Pending',
+        })
+        .catch(() => undefined);
+
       return {
         message: 'Orders created successfully',
         orders: orderDocs,
